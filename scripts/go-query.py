@@ -31,8 +31,6 @@ if opt.verbose:
 	import psutil
 	print(f'Memory used: {round(psutil.Process().memory_info().rss / (1024 * 1024), 1)} MB')
 
-pprint(go)
-
 # GOTerms for a GeneProduct
 if opt.goa and opt.goterms:
 	if opt.verbose:
