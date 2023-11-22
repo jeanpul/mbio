@@ -1,13 +1,17 @@
 # mbioinfo.graph.project
 
-# Téléchargement
+# Téléchargement et premiers pas
 
 Dans un shell, pour récupérer l'ensemble du projet vierge, se placer dane le répertoire où l'on veut récupérer le projet puis :
 ```bash
-git clone https://src.koda.cnrs.fr/roland.barriot/mbioinfo.workstation.setup.git
+git clone https://src.koda.cnrs.fr/roland.barriot/mbioinfo.graph.project.git
 ```
 
-# Premiers pas
+Tous les fichiers et répertoires du projet sont téléchargés dans le répertoire `mbioinfo.graph.project`. Il vous faudra donc vous placer dans ce répertoire.
+
+```bash
+cd mbioinfo.graph.project
+```
 
 Le module `graphmaster` peut-être testé :
 ```bash
