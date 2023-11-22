@@ -36,7 +36,7 @@ if opt.goa and opt.goterms:
 	if opt.verbose:
 		print(f'# GOTerms for GeneProduct {opt.goterms} (recursive={opt.recursive})')
 	print(f'id{opt.delim}namespace{opt.delim}name')
-	for gt in GOTerms(go, gp_id=opt.goterms, all=opt.recursive):
+	for gt in GOTerms(go, gp_id=opt.goterms, recursive=opt.recursive):
 		namespace, name, descr  = go['nodes'][gt]['namespace'], go['nodes'][gt]['name'], go['nodes'][gt]['def']
 		print(f'{gt}{opt.delim}{namespace}{opt.delim}{name}{opt.delim}{descr}')
 

@@ -146,8 +146,8 @@ def load_GOA(go, filename, warnings=True):
 					e_attr['evidence-codes'].append( cols[6] )
 			line = f.readline()
 
-def GOTerms(go, gp_id, all=False):
-	if not all:
+def GOTerms(go, gp_id, recursive=False):
+	if not recursive:
 		if gp_id in go['nodes']:
 			return neighbors(go, gp_id)
 	else:
@@ -155,7 +155,7 @@ def GOTerms(go, gp_id, all=False):
 		return None
 	return None
 	
-def GeneProducts(go, go_id, all=False):
+def GeneProducts(go, go_id, recursive=False):
 	# TO DO: a list of GeneProducts directly linked (predecessors of type GeneProduct) should be returned if all is False
 	# if all is True, a list GeneProducts connected by a path (ancestors of type GeneProduct) should be returned
 	return None
