@@ -25,5 +25,6 @@ python scripts/geneontology.py
 
 Un script montrant l'utilisation du module `geneontology`. Il prend en paramètre les noms des fichiers OBO (la Gene Ontology) et GOA (un fichier d'annotation) ainsi que l'identifiant d'une protéine, et renvoie la liste des GOTerms directement associés à cette protéine :
 ```bash
+python scripts/go-query.py -h
 python scripts/go-query.py --obo data/go-virion_component.obo --goa data/uniprot_sars-cov-2.gaf --goterms P0DTC2 
 ```

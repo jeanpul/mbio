@@ -164,3 +164,6 @@ def max_depth(go):
 	# TO DO
 	return None
 
+##### main → tests #####
+if __name__ == "__main__":
+    print("# Gene Ontology module tests")
