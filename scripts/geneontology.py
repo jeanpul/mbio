@@ -46,14 +46,14 @@ def load_OBO(filename='go-basic.obo'):
 	go_graph          = create_graph(directed=True, weighted=False)
 	go_graph['alt_id'] = {} # alternate GO ids
 	# regexp to parse term lines
-	re_go_id          = re.compile('^id:\s+(GO:\d+)\s*$')
-	re_go_name        = re.compile('^name:\s+(.+)\s*$')
-	re_go_namespace   = re.compile('^namespace:\s+(.+)\s*$')
-	re_go_def         = re.compile('^def:\s+(.+)\s*$')
-	re_go_alt_id      = re.compile('^alt_id:\s+(GO:\d+)\s*$')
-	re_go_is_a        = re.compile('^is_a:\s+(GO:\d+)\s')
-	re_go_xref        = re.compile('^xref:\s+(\S+)\s*$')
-	re_go_part_of      = re.compile('^relationship:\s+part_of\s+(GO:\d+)\s')
+	re_go_id          = re.compile(r'^id:\s+(GO:\d+)\s*$')
+	re_go_name        = re.compile(r'^name:\s+(.+)\s*$')
+	re_go_namespace   = re.compile(r'^namespace:\s+(.+)\s*$')
+	re_go_def         = re.compile(r'^def:\s+(.+)\s*$')
+	re_go_alt_id      = re.compile(r'^alt_id:\s+(GO:\d+)\s*$')
+	re_go_is_a        = re.compile(r'^is_a:\s+(GO:\d+)\s')
+	re_go_xref        = re.compile(r'^xref:\s+(\S+)\s*$')
+	re_go_part_of      = re.compile(r'^relationship:\s+part_of\s+(GO:\d+)\s')
 	# buffer each term lines, then parse lines to create GOTerm node
 	with open(filename) as f:
 		line = f.readline().rstrip()
