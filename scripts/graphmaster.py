@@ -11,7 +11,7 @@ def create_graph(directed = True, weighted = False, weight_attribute = None):
     g = { 'nodes': {}, 'edges': {}, 'directed': directed, 'weighted': weighted, 'weight_attribute': weight_attribute }
     return g
 
-def add_node(g, node_id, attributes = None): 
+def add_node(g, node_id, attributes = None):
     """
     add a node with node_id (node id provided as a string or int) to the graph g.
     attributes on the node can be provided by a dict.
@@ -24,7 +24,7 @@ def add_node(g, node_id, attributes = None):
         g['edges'][node_id] = {} # init outgoing edges
     return g['nodes'][node_id] # return node attributes
 
-def add_edge(g, node_id1, node_id2, attributes = None, node1_attributes = None, node2_attributes = None): 
+def add_edge(g, node_id1, node_id2, attributes = None, node1_attributes = None, node2_attributes = None):
     # create nodes if they do not exist
     if node_id1 not in g['nodes']: add_node(g, node_id1, node1_attributes) # ensure node1 exists
     if node_id2 not in g['nodes']: add_node(g, node_id2, node2_attributes) # ensure node2 exists
@@ -37,15 +37,15 @@ def add_edge(g, node_id1, node_id2, attributes = None, node1_attributes = None, 
             g['edges'][node_id2][node_id1] = g['edges'][node_id1][node_id2] # share the same attributes as n1->n2
     return g['edges'][node_id1][node_id2] # return edge attributes
 
-def read_delim(filename, column_separator='\t', directed=True, weighted=False, weight_attribute=None): 
+def read_delim(filename, column_separator='\t', directed=True, weighted=False, weight_attribute=None):
     """
-    Parse a text file which columns are separated by the specified column_separator and 
+    Parse a text file which columns are separated by the specified column_separator and
     returns a graph.
-    
+
     line syntax: node_id1   node_id2    att1    att2    att3    ...
     """
     g = create_graph(directed, weighted, weight_attribute)
-    with open(filename) as f: 
+    with open(filename) as f:
         # GET COLUMNS NAMES
         tmp = f.readline().rstrip()
         attNames= tmp.split(column_separator)
@@ -67,7 +67,7 @@ def read_delim(filename, column_separator='\t', directed=True, weighted=False, w
 
 # QUERIES
 
-def nb_nodes(g): 
+def nb_nodes(g):
 	# TO DO
 	return None;
 
@@ -75,7 +75,7 @@ def nb_edges(g):
 	# TO DO
 	return None;
 
-def neighbors(g, node_id): 
+def neighbors(g, node_id):
     if node_id in g['edges']:
         return sorted(list(g['edges'][node_id]))
 
@@ -97,7 +97,7 @@ def is_acyclic(g):
 	# TO DO
 	return None
 
-def tpopological_sort(g):
+def topological_sort(g):
 	# TO DO
 	return None
 
