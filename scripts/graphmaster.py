@@ -6,16 +6,16 @@ from pprint import pprint
 
 def create_graph(directed = True, weighted = False, weight_attribute = None):
     """
-    create a dictionnary representing a graph and returns it.
+    Create a dictionnary representing a graph and returns it.
     """
     g = { 'nodes': {}, 'edges': {}, 'directed': directed, 'weighted': weighted, 'weight_attribute': weight_attribute }
     return g
 
 def add_node(g, node_id, attributes = None):
     """
-    add a node with node_id (node id provided as a string or int) to the graph g.
-    attributes on the node can be provided by a dict.
-    returns the node n attributes.
+    Add a node with node_id (node id provided as a string or int) to the graph g.
+    Attributes on the node can be provided by a dict.
+    Returns the node node_id attributes (dict).
     """
     if node_id not in g['nodes']: # ensure node does not already exist
         if attributes is None: # create empty attributes if not provided
@@ -25,9 +25,14 @@ def add_node(g, node_id, attributes = None):
     return g['nodes'][node_id] # return node attributes
 
 def add_edge(g, node_id1, node_id2, attributes = None, node1_attributes = None, node2_attributes = None):
+    """
+    Add an edge to g if not already present. Create nodes node_id1 and/or node_id2 if not present in g. 
+    Attributes on the edge or nodes can be provided (dict).
+    Returns the edge attributes (dict).
+    """
     # create nodes if they do not exist
-    if node_id1 not in g['nodes']: add_node(g, node_id1, node1_attributes) # ensure node1 exists
-    if node_id2 not in g['nodes']: add_node(g, node_id2, node2_attributes) # ensure node2 exists
+    if node_id1 not in nodes(g): add_node(g, node_id1, node1_attributes) # ensure node1 exists
+    if node_id2 not in nodes(g): add_node(g, node_id2, node2_attributes) # ensure node2 exists
     # add edge(s) only if they do not exist
     if node_id2 not in g['edges'][node_id1]:
         if attributes is None: # create empty attributes if not provided
@@ -67,9 +72,20 @@ def read_delim(filename, column_separator='\t', directed=True, weighted=False, w
 
 # QUERIES
 
+def nodes(g):
+    """
+    Returns all node identifiers.
+    """
+    return g['nodes'].keys()
+
+def is_node(g, node_id): 
+    return node_id in nodes(g)
+
+def is_edge(g, src, dst):
+    return src in neighbors(g, src)
+
 def nb_nodes(g):
-	# TO DO
-	return None;
+	return len(nodes(g));
 
 def nb_edges(g):
 	# TO DO
