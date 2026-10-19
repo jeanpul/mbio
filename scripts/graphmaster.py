@@ -8,7 +8,13 @@ def create_graph(directed = True, weighted = False, weight_attribute = None):
     """
     Create a dictionnary representing a graph and returns it.
     """
-    g = { 'nodes': {}, 'edges': {}, 'directed': directed, 'weighted': weighted, 'weight_attribute': weight_attribute }
+    g = {
+        'nodes': {},
+        'edges': {},
+        'directed': directed,
+        'weighted': weighted,
+        'weight_attribute': weight_attribute
+    }
     return g
 
 def add_node(g, node_id, attributes = None):
@@ -17,7 +23,7 @@ def add_node(g, node_id, attributes = None):
     Attributes on the node can be provided by a dict.
     Returns the node node_id attributes (dict).
     """
-    if node_id not in g['nodes']: # ensure node does not already exist
+    if not node_exists(g, node_id): # ensure node does not already exist
         if attributes is None: # create empty attributes if not provided
             attributes = {}
         g['nodes'][node_id] = attributes
@@ -31,10 +37,10 @@ def add_edge(g, node_id1, node_id2, attributes = None, node1_attributes = None, 
     Returns the edge attributes (dict).
     """
     # create nodes if they do not exist
-    if node_id1 not in nodes(g): add_node(g, node_id1, node1_attributes) # ensure node1 exists
-    if node_id2 not in nodes(g): add_node(g, node_id2, node2_attributes) # ensure node2 exists
+    if not node_exists(g, node_id1): add_node(g, node_id1, node1_attributes) # ensure node1 exists
+    if not node_exists(g, node_id2): add_node(g, node_id2, node2_attributes) # ensure node2 exists
     # add edge(s) only if they do not exist
-    if node_id2 not in g['edges'][node_id1]:
+    if not edge_exists(g, node_id1, node_id2):
         if attributes is None: # create empty attributes if not provided
             attributes = {}
         g['edges'][node_id1][node_id2] = attributes
@@ -42,15 +48,15 @@ def add_edge(g, node_id1, node_id2, attributes = None, node1_attributes = None, 
             g['edges'][node_id2][node_id1] = g['edges'][node_id1][node_id2] # share the same attributes as n1->n2
     return g['edges'][node_id1][node_id2] # return edge attributes
 
-def read_delim(filename, column_separator='\t', directed=True, weighted=False, weight_attribute=None):
+def read_delim(filename, column_separator='\t', directed=True, weighted=False, weight_attribute=None): 
     """
-    Parse a text file which columns are separated by the specified column_separator and
+    Parse a text file which columns are separated by the specified column_separator and 
     returns a graph.
 
-    line syntax: node_id1   node_id2    att1    att2    att3    ...
+    line syntax: node_id1	node_id2	att1	att2	att3	...
     """
     g = create_graph(directed, weighted, weight_attribute)
-    with open(filename) as f:
+    with open(filename) as f: 
         # GET COLUMNS NAMES
         tmp = f.readline().rstrip()
         attNames= tmp.split(column_separator)
@@ -63,12 +69,10 @@ def read_delim(filename, column_separator='\t', directed=True, weighted=False, w
             vals = row.split(column_separator)
             u = vals.pop(0)
             v = vals.pop(0)
-            att = {}
-            for i in range(len(attNames)):
-                att[ attNames[i] ] = vals[i]
+            att = { attNames[i]: val for i, val in enumerate(attNames) }
             add_edge(g, u, v, att)
             row = f.readline().rstrip() # NEXT LINE
-        return g
+    return g
 
 # QUERIES
 
@@ -76,50 +80,76 @@ def nodes(g):
     """
     Returns all node identifiers.
     """
-    return g['nodes'].keys()
+    return sorted(list(g['nodes'].keys()))
 
-def is_node(g, node_id): 
+def node_exists(g, node_id): 
     return node_id in nodes(g)
 
-def is_edge(g, src, dst):
+def edge_exists(g, src, dst):
     return src in neighbors(g, src)
 
 def nb_nodes(g):
-	return len(nodes(g));
+    return len(nodes(g));
 
 def nb_edges(g):
-	# TO DO
-	return None;
+    # TO DO
+    return None;
 
 def neighbors(g, node_id):
     if node_id in g['edges']:
-        return sorted(list(g['edges'][node_id]))
+        return sorted(list(g['edges'][node_id].keys()))
 
-# GRAPH EXPLORATION
+# GRAPH EXPLORATION/TRAVERSAL
 
 def bfs(g, source_node):
-	# TO DO
-	return None
+    # TO DO
+    return None
 
 def dfs(g):
-	# TO DO
-	return None
+    # TO DO
+    return None
 
 def dfs_visit(g, node_id):
-	# TO DO
-	return None
+    # TO DO
+    return None
 
 def is_acyclic(g):
-	# TO DO
-	return None
+    # TO DO
+    return None
 
 def topological_sort(g):
-	# TO DO
-	return None
+    # TO DO
+    return None
 
-##### main → tests #####
+##### main → TESTS #####
 if __name__ == "__main__":
     print("# Graph lib tests")
+    # create_graph
+    print("## create_graph")
+    g = create_graph()
+    pprint(g)
+    # nodes(g)
+    print("## nodes(g)")
+    g1 = {
+    'directed': True,
+    'weighted': True,
+    'nodes': {
+        'A': { },
+        'B': { }
+        },
+    'edges': {
+        'A': { 
+        'B': {
+            'weight': 5
+            }
+        },
+        'B': {}
+    },
+    'weight_attribute': 'weight'
+    }
+    print(nodes(g1))
+    # read_delim
+    print("## read_delim")
     filename = 'data/dressing.tsv'
     print(f"## Loading graph from {filename}")
     pprint(read_delim(filename, directed=True, weighted=False))
