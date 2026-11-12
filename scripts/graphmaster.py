@@ -121,10 +121,13 @@ def nodes(g):
     return sorted(list(g['nodes'].keys()))
 
 def node_exists(g, node_id): 
-    return node_id in nodes(g)
+    return node_id in g['nodes']
 
 def nb_nodes(g):
     return len(nodes(g));
+
+def filter_nodes(g, attribute, value):
+    return [ i for i,a in g['nodes'].items() if attribute in a and a[attribute] == value ]
 
 ## edges
 def is_directed(g): return g['directed']
@@ -133,14 +136,14 @@ def neighbors(g, node_id):
     """
     Successors or adjacent node ids
     """
-    if node_id in g['edges']:
+    if node_exists(g, node_id):
         return sorted(list(g['edges'][node_id].keys()))
 
 def successors(g, node_id):
     return neighbors(g, node_id)
 
 def edge_exists(g, src, dst):
-    return src in neighbors(g, src)
+    return node_exists(g, src) and dst in g['edges'][src]
 
 def nb_edges(g):
     e = sum(len(neighbors(g, src)) for src in nodes(g))
@@ -151,6 +154,10 @@ def edge_tuples(g):
     All edges as tuples (u,v) → attributes dict
     """
     return { (u,v): g['edges'][u][v] for u in nodes(g) for v in neighbors(g,u) }
+
+def filter_edges(g, attribute, value):
+    et = edge_tuples(g)
+    return [ (u,v) for (u,v),a in edge_tuples(g).items() if attribute in a and a[attribute] == value ]
 
 # GRAPH EXPLORATION/TRAVERSAL
 
