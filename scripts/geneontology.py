@@ -1,7 +1,7 @@
 #!/bin/env python
 
 import re
-from graphmaster import create_graph, add_node, add_edge, nb_nodes, nb_edges, filter_nodes, filter_edges
+from graphmaster import create_graph, add_node, add_edge, nb_nodes, nb_edges, filter_nodes, filter_edges, neighbors, edge_exists, bfs
 
 def load_OBO(filename='go-basic.obo'):
     """
@@ -147,22 +147,71 @@ def load_GOA(go, filename, warnings=True):
             line = f.readline()
 
 def GOTerms(go, gp_id, recursive=False):
+    """
+    GOTerms associés au GeneProduct gp_id (liste triée, vide si gp_id est inconnu).
+    - recursive=False : GOTerms directement annotés = successeurs de gp_id.
+    - recursive=True  : GOTerms directement annotés ET leurs ancêtres (termes plus généraux) = tous les
+                        nœuds atteignables depuis gp_id en suivant les arcs (parcours en largeur, graphmaster.bfs).
+    Complexité (d = nb d'annotations de gp_id, V'/E' = nœuds/arcs atteignables depuis gp_id) :
+    - directe   : O(d log d)                (tri fait par neighbors)
+    - récursive : O((V' + E') log d_max)    (bfs, qui trie les voisins de chaque nœud visité)
+    """
+    if gp_id not in go['nodes']:
+        return []
     if not recursive:
-        if gp_id in go['nodes']:
-            return neighbors(go, gp_id)
-    else:
-        # TO DO: GOTerms directly linked (successors) AND their descendants should be returned
-        return None
-    return None
-    
+        return neighbors(go, gp_id)
+    reached = bfs(go, gp_id)['distance'] # clés = nœuds atteints depuis gp_id (gp_id compris)
+    return sorted(t for t in reached if t != gp_id)
+
 def GeneProducts(go, go_id, recursive=False):
-    # TO DO: a list of GeneProducts directly linked (predecessors of type GeneProduct) should be returned if all is False
-    # if all is True, a list GeneProducts connected by a path (ancestors of type GeneProduct) should be returned
-    return None
+    """
+    GeneProducts associés au GOTerm go_id (liste triée, vide si go_id est inconnu).
+    - recursive=False : GeneProducts ayant un arc direct vers go_id.
+    - recursive=True  : GeneProducts annotés par go_id OU par un de ses descendants (termes plus spécifiques),
+                        c.-à-d. ceux qui ont un chemin vers go_id.
+    Le graphe ne stocke que les arcs sortants : on part donc des GeneProducts et on regarde s'ils mènent à go_id.
+    Complexité (V/E = nœuds/arcs du graphe) :
+    - directe   : O(V)            (un test edge_exists en O(1) par GeneProduct)
+    - récursive : O(V + E log d)  (mémoïsation : chaque terme et chaque arc examinés une fois ;
+                                   log d = tri des d parents d'un terme par neighbors)
+    """
+    if go_id not in go['nodes']:
+        return []
+    gene_products = [n for n, a in go['nodes'].items() if a.get('type') == 'GeneProduct']
+    if not recursive:
+        return sorted(gp for gp in gene_products if edge_exists(go, gp, go_id))
+    memo = { go_id: True } # memo[t] = True si le terme t mène à go_id (t == go_id ou t descend de go_id)
+    def leads_to_go_id(t):
+        if t not in memo:  # pas de cycle dans la GO : la récursion remonte vers les racines et se termine
+            memo[t] = any(leads_to_go_id(parent) for parent in neighbors(go, t))
+        return memo[t]
+    return sorted(gp for gp in gene_products if any(leads_to_go_id(t) for t in neighbors(go, gp)))
 
 def max_depth(go):
-    # TO DO
-    return None
+    """
+    Profondeur maximale de chacune des ontologies (biological_process, molecular_function, cellular_component) :
+    longueur (en arcs) du plus long chemin menant à la racine de l'ontologie.
+    On calcule, pour chaque GOTerm t, la longueur du plus long chemin qui part de t et remonte vers la racine :
+        H(t) = 0                       si t n'a pas de parent (t est une racine)
+        H(t) = 1 + max(H(parent))      sinon
+    Le plus long chemin menant à la racine part du terme qui a le plus grand H : profondeur = max(H(t)).
+    Les successeurs d'un GOTerm sont toujours des GOTerms (les arcs 'annotation' partent des GeneProducts),
+    la récursion ne rencontre donc jamais de GeneProduct.
+    Retourne un dict { namespace: profondeur }.
+    Complexité : O(V + E log d) en temps, O(V) en espace (mémoïsation : chaque terme calculé une seule fois ;
+    log d = tri des d parents d'un terme par neighbors).
+    """
+    memo = {}
+    def height(t):
+        if t not in memo:  # pas de cycle dans la GO : la récursion remonte vers les racines et se termine
+            memo[t] = max((1 + height(parent) for parent in neighbors(go, t)), default=0)
+        return memo[t]
+    depths = {}
+    for t, a in go['nodes'].items():
+        if a.get('type') == 'GOTerm': # on ignore les GeneProducts (pas de namespace)
+            ns = a['namespace']
+            depths[ns] = max(depths.get(ns, 0), height(t))
+    return depths
 
 ##### main → tests #####
 if __name__ == "__main__":
@@ -176,9 +225,33 @@ if __name__ == "__main__":
     print(f"nb_edges: {nb_edges(g)}")
     print(f"is a: {len(filter_edges(g, 'relationship', 'is a'))}")
     print(f"part of: {len(filter_edges(g, 'relationship', 'part of'))}")
-    print("## Load GOA data/18.E_coli_MG1655.goa")
-    load_GOA(g, "data/18.E_coli_MG1655.goa", warnings=False)
+    import os
+    goa_file = "data/18.E_coli_MG1655.goa"
+    if not os.path.exists(goa_file): # à télécharger sur https://ftp.ebi.ac.uk/pub/databases/GO/goa/proteomes/
+        goa_file = "data/uniprot_sars-cov-2.gaf"
+    print(f"## Load GOA {goa_file}")
+    load_GOA(g, goa_file, warnings=False)
     print(f"nb_nodes: {nb_nodes(g)}")
     print(f"nb_edges: {nb_edges(g)}")
     print(f"GeneProducts: {len(filter_nodes(g, 'type', 'GeneProduct'))}")
     print(f"Annotations: {len(filter_edges(g, 'relationship', 'annotation'))}")
+
+    print("## max_depth")
+    print(max_depth(g))
+
+    print("## GOTerms / GeneProducts")
+    gp = sorted(filter_nodes(g, 'type', 'GeneProduct'))[0]
+    direct, rec = GOTerms(g, gp), GOTerms(g, gp, recursive=True)
+    print(f"GOTerms({gp}): {len(direct)} direct, {len(rec)} with ancestors")
+    assert set(direct) <= set(rec)
+    gt = direct[0]
+    direct, rec = GeneProducts(g, gt), GeneProducts(g, gt, recursive=True)
+    print(f"GeneProducts({gt} {g['nodes'][gt]['name']}): {len(direct)} direct, {len(rec)} with descendants")
+    assert gp in direct and set(direct) <= set(rec)
+    root = 'GO:0008150'
+    print(f"GeneProducts({root} biological_process, recursive): {len(GeneProducts(g, root, recursive=True))}")
+    # cohérence : un GeneProduct est sous un terme (récursivement) ⇔ ce terme fait partie de ses GOTerms récursifs
+    for t in (gt, root, 'GO:0005575', 'GO:0003674'):
+        for p in filter_nodes(g, 'type', 'GeneProduct'):
+            assert (p in GeneProducts(g, t, recursive=True)) == (t in GOTerms(g, p, recursive=True))
+    print("consistency checks: OK")
