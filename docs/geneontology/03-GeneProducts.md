@@ -81,17 +81,64 @@ correct, mais les ancêtres communs seraient recalculés pour **chaque** GenePro
 O(nb_GeneProducts × (V' + E')). Sur un génome de 4 000 protéines, la différence se mesure. La mémoïsation
 évite ce travail répété.
 
-## Vérification de cohérence
+## Monter pour trouver les termes plus spécifiques : pourquoi c'est correct
 
-Les deux fonctions récursives sont duales. Pour tout GeneProduct `p` et tout GOTerm `t` :
+Le parcours **monte** depuis les termes annotés sur chaque protéine, alors que la consigne parle des termes
+**plus spécifiques** que `go_id`. Les deux sont équivalents grâce à l'orientation enfant → parent :
+
+> `t` est plus spécifique que `go_id`  ⇔  il existe un chemin `t → … → go_id`
+
+En montant depuis un terme `t` annoté sur une protéine :
+
+- si on **arrive à `go_id`**, c'est que `t` est sous `go_id`, donc plus spécifique, et la protéine est retenue ;
+- sinon, `t` est plus général que `go_id` ou dans une autre branche, et la protéine n'est pas retenue. En
+  partant d'un terme plus général, on ne fait que monter : on ne peut jamais redescendre vers `go_id`.
+
+Le `memo` suit la même logique. Les termes intermédiaires d'un chemin qui aboutit sont marqués `True`, car
+ils sont eux aussi entre `t` et `go_id`. Les termes situés au-dessus de `go_id` ou à côté sont marqués `False`.
+
+### Exemple : *viral capsid*
 
 ```
-p ∈ GeneProducts(t, recursive=True)   ⇔   t ∈ GOTerms(p, recursive=True)
+P0DTC9 ──annotation──▶ GO:0019013 viral nucleocapsid ──is a──▶ GO:0019028 viral capsid
 ```
 
-Cette propriété est vérifiée dans les tests du module (`python scripts/geneontology.py`) pour plusieurs
-termes, dont les trois racines. Elle compare deux méthodes indépendantes : un parcours en largeur vers le
-haut d'un côté, la mémoïsation de l'autre.
+```python
+>>> GeneProducts(go, 'GO:0019028')                  # viral capsid
+[]
+>>> GeneProducts(go, 'GO:0019028', recursive=True)
+['P0DTC9']
+```
+
+P0DTC9 n'est pas annotée « *viral capsid* », mais « *viral nucleocapsid* », un terme **plus spécifique**. En
+mode direct, elle n'apparaît pas. En mode récursif, le parcours part de GO:0019013, monte en un arc jusqu'à
+GO:0019028, et la protéine est retenue.
+
+Autre exemple, plus marqué : pour GO:0110165 (*cellular anatomical entity*), le mode direct ne renvoie
+rien, alors que le mode récursif renvoie les 12 protéines du génome. Toutes sont annotées par des termes
+situés sous ce terme : *membrane*, *extracellular region*, *host cell ER-Golgi intermediate compartment*
+(à 6 arcs de distance), etc.
+
+Pour d'autres termes, comme GO:0016020 (*membrane*), le mode récursif n'ajoute rien. Ce n'est pas une erreur :
+le fichier GAF annote déjà directement « *membrane* » toutes les protéines concernées.
+
+## Vérifications dans les tests
+
+Les tests du module (`python scripts/geneontology.py`) contrôlent `GeneProducts(..., recursive=True)` de
+trois façons :
+
+1. **Comparaison avec une descente explicite.** Le test construit à part la liste des enfants de chaque
+   terme, puis **descend** depuis `go_id` vers les termes plus spécifiques et collecte les GeneProducts
+   rencontrés. Cette méthode suit littéralement la consigne. Le résultat est identique à celui de
+   `GeneProducts` pour les **252 GOTerms** concernés (termes annotés et leurs ancêtres).
+2. **Dualité avec `GOTerms`.** Pour tout GeneProduct `p` et tout GOTerm `t` :
+   ```
+   p ∈ GeneProducts(t, recursive=True)   ⇔   t ∈ GOTerms(p, recursive=True)
+   ```
+   Elle est vérifiée pour plusieurs termes, dont les trois racines. Elle compare deux méthodes
+   indépendantes : un parcours en largeur vers le haut d'un côté, la mémoïsation de l'autre.
+3. **Exemple *viral capsid*** ci-dessus (uniquement avec `uniprot_sars-cov-2.gaf`) : liste vide en mode
+   direct, `['P0DTC9']` en mode récursif.
 
 ## Utilisation
 

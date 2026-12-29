@@ -255,3 +255,31 @@ if __name__ == "__main__":
         for p in filter_nodes(g, 'type', 'GeneProduct'):
             assert (p in GeneProducts(g, t, recursive=True)) == (t in GOTerms(g, p, recursive=True))
     print("consistency checks: OK")
+
+    print("## GeneProducts recursive = GeneProducts of the more specific terms")
+    # méthode de référence, propre au test : construire les arcs inverses (parent → enfants)
+    # et DESCENDRE explicitement depuis le terme vers les termes plus spécifiques
+    children = {}
+    for u in g['nodes']:
+        for v in neighbors(g, u):
+            children.setdefault(v, []).append(u)
+    def gene_products_by_descending(go_id):
+        seen, stack = {go_id}, [go_id]
+        while stack:
+            for c in children.get(stack.pop(), []):
+                if c not in seen:
+                    seen.add(c)
+                    stack.append(c)
+        return sorted(n for n in seen if g['nodes'][n].get('type') == 'GeneProduct')
+    # comparaison sur tous les GOTerms annotés et leurs ancêtres
+    terms = { t for p in filter_nodes(g, 'type', 'GeneProduct') for t in GOTerms(g, p, recursive=True) }
+    for t in terms:
+        assert GeneProducts(g, t, recursive=True) == gene_products_by_descending(t), t
+    print(f"same result as an explicit descent for {len(terms)} GOTerms: OK")
+    if goa_file == "data/uniprot_sars-cov-2.gaf":
+        # P0DTC9 n'est pas annotée 'viral capsid' mais 'viral nucleocapsid', terme plus spécifique (is a)
+        assert edge_exists(g, 'GO:0019013', 'GO:0019028')     # viral nucleocapsid → viral capsid
+        assert GeneProducts(g, 'GO:0019028') == []
+        assert GeneProducts(g, 'GO:0019028', recursive=True) == ['P0DTC9']
+        print("GeneProducts(GO:0019028 viral capsid): [] direct, ['P0DTC9'] recursive "
+              "(via GO:0019013 viral nucleocapsid): OK")

@@ -13,6 +13,10 @@ profondeurs et le résultat de quelques requêtes, et vérifie par des `assert` 
 - que les GOTerms directs sont inclus dans les GOTerms récursifs, et de même pour les GeneProducts ;
 - la dualité `p ∈ GeneProducts(t, recursive=True) ⇔ t ∈ GOTerms(p, recursive=True)`, pour plusieurs termes
   (dont les 3 racines) et tous les GeneProducts.
+- que `GeneProducts(t, recursive=True)` donne le même résultat qu'une descente explicite vers les termes plus
+  spécifiques, pour tous les GOTerms annotés et leurs ancêtres (252 avec SARS-CoV-2) ;
+- l'exemple *viral capsid* (SARS-CoV-2 seulement) : `[]` en direct, `['P0DTC9']` en récursif, via
+  *viral nucleocapsid*. Voir [03-GeneProducts.md](03-GeneProducts.md).
 
 Sortie obtenue (go-basic 2022-10-07 + SARS-CoV-2) :
 
@@ -24,9 +28,12 @@ GOTerms(P0DTC1): 24 direct, 160 with ancestors
 GeneProducts(GO:0003723 RNA binding): 3 direct, 3 with descendants
 GeneProducts(GO:0008150 biological_process, recursive): 5
 consistency checks: OK
+## GeneProducts recursive = GeneProducts of the more specific terms
+same result as an explicit descent for 252 GOTerms: OK
+GeneProducts(GO:0019028 viral capsid): [] direct, ['P0DTC9'] recursive (via GO:0019013 viral nucleocapsid): OK
 ```
 
-Durée totale, chargement de l'OBO compris : environ 2 s.
+Durée totale, chargement de l'OBO compris : environ 3,5 s.
 
 **Vérifications faites** :
 
